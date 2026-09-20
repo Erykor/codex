@@ -13,6 +13,7 @@ use crate::history_cell::DelegatedMessageCell;
 use crate::history_cell::HistoryCell;
 use crate::history_cell::PlainHistoryCell;
 use crate::history_cell::ReasoningSummaryCell;
+use crate::history_cell::TranscriptOnlyHistoryCell;
 use crate::history_cell::split_reasoning_summary_parts;
 use crate::inline_visualization::InlineVisualizationContext;
 use crate::legacy_core::config::Config;
@@ -259,6 +260,65 @@ pub(crate) fn thread_items_to_transcript_cells(
     }
     PendingActivity::flush(&mut pending, &mut cells);
     cells
+}
+
+/// Project a completed tool replay into transcript-only cells.
+///
+/// Initial resume replay shares the live rendering path, which normally writes completed tools
+/// into terminal history. Reusing the persisted transcript projection keeps its rich presentation
+/// and activity details while [`TranscriptOnlyHistoryCell`] suppresses the main display.
+pub(crate) fn completed_tool_replay_cells(
+    thread_id: Option<ThreadId>,
+    cwd: &Path,
+    item: &ThreadItemPayload,
+    config: Option<&Config>,
+) -> Vec<TranscriptOnlyHistoryCell> {
+    let is_completed_tool = match item {
+        ThreadItemPayload::CommandExecution { status, .. } => !matches!(
+            status,
+            codex_app_server_protocol::CommandExecutionStatus::InProgress
+        ),
+        ThreadItemPayload::FileChange { status, .. } => !matches!(
+            status,
+            codex_app_server_protocol::PatchApplyStatus::InProgress
+        ),
+        ThreadItemPayload::McpToolCall { status, .. } => !matches!(
+            status,
+            codex_app_server_protocol::McpToolCallStatus::InProgress
+        ),
+        ThreadItemPayload::CollabAgentToolCall { status, .. } => !matches!(
+            status,
+            codex_app_server_protocol::CollabAgentToolCallStatus::InProgress
+        ),
+        ThreadItemPayload::WebSearch(_)
+        | ThreadItemPayload::ImageView { .. }
+        | ThreadItemPayload::ImageGeneration(_)
+        | ThreadItemPayload::DynamicToolCall { .. }
+        | ThreadItemPayload::SubAgentActivity { .. } => true,
+        ThreadItemPayload::UserMessage { .. }
+        | ThreadItemPayload::HookPrompt { .. }
+        | ThreadItemPayload::AgentMessage { .. }
+        | ThreadItemPayload::FunctionCallOutput { .. }
+        | ThreadItemPayload::Plan { .. }
+        | ThreadItemPayload::Reasoning { .. }
+        | ThreadItemPayload::Sleep(_)
+        | ThreadItemPayload::EnteredReviewMode { .. }
+        | ThreadItemPayload::ExitedReviewMode { .. }
+        | ThreadItemPayload::ContextCompaction { .. } => false,
+    };
+    if !is_completed_tool {
+        return Vec::new();
+    }
+
+    let visibility = if config.is_some_and(|config| config.show_raw_agent_reasoning) {
+        RawReasoningVisibility::Visible
+    } else {
+        RawReasoningVisibility::Hidden
+    };
+    thread_items_to_transcript_cells(thread_id, cwd, [item.clone()], visibility, config)
+        .into_iter()
+        .map(TranscriptOnlyHistoryCell::new)
+        .collect()
 }
 
 /// Project one item without changing the active widget or its turn lifecycle.
