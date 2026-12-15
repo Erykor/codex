@@ -10,12 +10,12 @@
 `2426ed7684c87f9a627c60b54271cfed77c979df`。
 固定维护分支：`main`，对应 `origin/main`（`Erykor/codex` 的默认分支）。
 官方源始终使用 `upstream/main`；不得向官方仓库推送。
-本次验证结果见 [迁移记录](maintenance/VALIDATION-20260921.md)，其中明确列出未通过的
-WSL 环境快照与人工验收边界。
+历史迁移结果见 [迁移记录](maintenance/VALIDATION-20260921.md)，其中明确列出未通过的
+WSL 环境快照与人工验收边界。最新更新见 [2026-12-15 记录](maintenance/VALIDATION-20261215.md)。
 
 | 补丁 | 处理 |
 | --- | --- |
-| `201dedbfad`，来源 `ee481ffae9` | 唯一必需产品补丁：恢复后的已完成工具仅保留在 transcript；适配新上游的文件修改回放测试 |
+| `275874a953`，来源 `ee481ffae9` | 唯一必需产品补丁：恢复后的已完成工具仅保留在 transcript；适配新上游的回放类型、工具摘要接口及测试 |
 | `5a7af7edef` 订阅状态修复 | 错项目需求，明确废弃，禁止再次 cherry-pick |
 | 本文与 `maintenance/` | 本地维护流程，独立于产品补丁 |
 
