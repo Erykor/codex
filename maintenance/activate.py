@@ -35,6 +35,7 @@ def activate(package, bin_dir, previous_executable=None):
     for relative in (
         "bin/codex",
         "bin/codex-code-mode-host",
+        "bin/codex-exec-server",
         "codex-path/rg",
         "codex-resources/bwrap",
     ):

@@ -68,10 +68,11 @@ python3 ../maintenance/build_linux.py
 必须同时编译并安装同一源码版本的 `codex` 与 `codex-code-mode-host`（准确名称不是
 `codex-code-host`）。只复制 CLI 会导致 code mode 运行失败。host 必须位于 CLI 旁边，
 不能依赖 PATH 中另一个版本的 host，也不能从旧安装中借用。
+新版上游还要求同源码的 `codex-exec-server`，由本机构建一起生成并装入 `bin/`。
 
 复用上游打包器，带上 Linux 的 bwrap、rg 和包清单。上游 `a645742bb5` 已停止
 打包 patched zsh，运行时也已移除该后端；不再要求或补装旧 zsh。
-下面使用已经构建的 native release 文件，打包阶段不会再次编译 CLI/host。
+下面使用已经构建的 native release 文件，打包阶段不会再次编译 CLI/host/exec-server。
 不要用 `--force` 覆盖旧版本目录。
 
 ```bash
@@ -83,6 +84,7 @@ just assemble-codex-package \
   --package-dir "$fork_package" \
   --entrypoint-bin "$PWD/codex-rs/target/release/codex" \
   --code-mode-host-bin "$PWD/codex-rs/target/release/codex-code-mode-host" \
+  --exec-server-bin "$PWD/codex-rs/target/release/codex-exec-server" \
   --bwrap-bin "$PWD/codex-rs/target/release/bwrap"
 "$fork_package/bin/codex" --version
 "$fork_package/bin/codex-code-mode-host" --help
@@ -90,10 +92,12 @@ python3 maintenance/activate.py "$fork_package"
 ```
 
 源码构建可能报告 `0.0.0`，以提交 SHA 和不可变安装目录识别版本，不为美化版本号修改
-整个 workspace。`build_linux.py` 复用上游 `scripts/codex_package/v8.py` 获取并校验
-当前 Linux 的配套 archive/bindings，然后执行 native Cargo release 构建。
-不要直接裸跑 cargo build：当前 V8 版本的默认 denoland 下载地址会 404，应使用上游
-Codex 发布的 artifact。不要自行研究其他平台、源码编译 V8 或混用绑定与静态库。
+整个 workspace。`build_linux.py` 根据当前 Cargo.lock 的 V8 版本，获取官方 Codex 发布的本机
+`ptrcomp_sandbox_release` archive/bindings，并按上游 `third_party/v8/` 中锁定的
+SHA-256 校验两者，然后执行 native Cargo release 构建。上游 `640a5d9e24` 已将
+打包器的默认 V8 路径改为 Bazel 源码构建；本 fork 继续使用经校验的发布 artifact，
+通过上游支持的 archive/binding 环境变量传入。不要直接裸跑 cargo build，不要
+自行研究其他平台、源码编译 V8 或混用绑定与静态库。
 
 ## 符号链接约定
 

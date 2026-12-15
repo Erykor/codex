@@ -24,6 +24,7 @@ class ActivationTests(unittest.TestCase):
         for relative in (
             "bin/codex",
             "bin/codex-code-mode-host",
+            "bin/codex-exec-server",
             "codex-path/rg",
             "codex-resources/bwrap",
         ):
@@ -56,6 +57,13 @@ class ActivationTests(unittest.TestCase):
 
     def test_missing_host_does_not_change_links(self):
         (self.new / "bin/codex-code-mode-host").unlink()
+        with self.assertRaises(ValueError):
+            activate(self.new, self.bin_dir)
+        self.assertEqual((self.bin_dir / "codex").resolve(), self.old / "bin/codex")
+        self.assertFalse((self.bin_dir / "codex-stable").exists())
+
+    def test_missing_exec_server_does_not_change_links(self):
+        (self.new / "bin/codex-exec-server").unlink()
         with self.assertRaises(ValueError):
             activate(self.new, self.bin_dir)
         self.assertEqual((self.bin_dir / "codex").resolve(), self.old / "bin/codex")
